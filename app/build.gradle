@@ -1,0 +1,22 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.example.linklink"
+    compileSdkVersion "android-36.1"
+    buildToolsVersion "36.1.0"
+
+    defaultConfig {
+        applicationId "com.example.linklink"
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName "1.0"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
