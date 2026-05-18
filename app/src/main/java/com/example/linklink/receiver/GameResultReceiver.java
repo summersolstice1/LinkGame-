@@ -5,17 +5,22 @@ import android.content.Context;
 import android.content.Intent;
 
 import com.example.linklink.CelebrationActivity;
+import com.example.linklink.FailureActivity;
 import com.example.linklink.MainActivity;
 
 public class GameResultReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (!MainActivity.ACTION_GAME_FINISHED.equals(intent.getAction())) {
+        Intent resultActivity;
+        if (MainActivity.ACTION_GAME_FINISHED.equals(intent.getAction())) {
+            resultActivity = new Intent(context, CelebrationActivity.class);
+        } else if (MainActivity.ACTION_GAME_FAILED.equals(intent.getAction())) {
+            resultActivity = new Intent(context, FailureActivity.class);
+        } else {
             return;
         }
-        Intent celebration = new Intent(context, CelebrationActivity.class);
-        celebration.putExtras(intent);
-        celebration.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        context.startActivity(celebration);
+        resultActivity.putExtras(intent);
+        resultActivity.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        context.startActivity(resultActivity);
     }
 }

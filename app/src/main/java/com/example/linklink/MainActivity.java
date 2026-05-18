@@ -33,12 +33,15 @@ import com.example.linklink.ui.SettingsFragment;
 
 public class MainActivity extends Activity {
     public static final String ACTION_GAME_FINISHED = "com.example.linklink.ACTION_GAME_FINISHED";
+    public static final String ACTION_GAME_FAILED = "com.example.linklink.ACTION_GAME_FAILED";
     public static final String EXTRA_SECONDS = "extra_seconds";
     public static final String EXTRA_MOVES = "extra_moves";
     public static final String EXTRA_RANK = "extra_rank";
     public static final String EXTRA_DIFFICULTY = "extra_difficulty";
     public static final String EXTRA_SCORE = "extra_score";
     public static final String EXTRA_REMAINING_PAIRS = "extra_remaining_pairs";
+    public static final String EXTRA_CLEARED_PAIRS = "extra_cleared_pairs";
+    public static final String EXTRA_RESULT_REASON = "extra_result_reason";
 
     private static final String CHANNEL_TIME = "play_time";
     private static final int NOTIFICATION_TIME = 1201;
@@ -163,9 +166,17 @@ public class MainActivity extends Activity {
     }
 
     public void showPlayTimeNotification(int seconds) {
+        showGameNotification("游戏时间提醒", "已经连续游戏 " + seconds + " 秒，注意管控时间。", NOTIFICATION_TIME);
+    }
+
+    public void showTimeRunningOutNotification(int secondsLeft) {
+        showGameNotification("倒计时提醒", "只剩 " + secondsLeft + " 秒，抓紧消除剩余动物。", NOTIFICATION_TIME + 1);
+    }
+
+    private void showGameNotification(String title, String content, int notificationId) {
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "已超过2分钟，建议休息一下", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, content, Toast.LENGTH_SHORT).show();
             return;
         }
         Intent open = new Intent(this, MainActivity.class);
@@ -180,13 +191,13 @@ public class MainActivity extends Activity {
                 : new Notification.Builder(this);
         Notification notification = builder
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("游戏时间提醒")
-                .setContentText("已经连续游戏 " + seconds + " 秒，注意管控时间。")
+                .setContentTitle(title)
+                .setContentText(content)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
                 .build();
         NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        manager.notify(NOTIFICATION_TIME, notification);
+        manager.notify(notificationId, notification);
     }
 
     private View createRoot() {

@@ -2,6 +2,7 @@ package com.example.linklink.ui;
 
 import android.app.Fragment;
 import android.content.Intent;
+import android.graphics.Color;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Bundle;
@@ -20,7 +21,6 @@ import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.example.linklink.FailureActivity;
 import com.example.linklink.MainActivity;
 import com.example.linklink.data.GameStateStore;
 import com.example.linklink.data.RankingRepository;
@@ -35,6 +35,8 @@ public class GameFragment extends Fragment {
     private static final int MENU_SHUFFLE = 1;
     private static final int MENU_RESTART = 2;
     private static final int MENU_HINT = 3;
+    private static final int TOTAL_PAIRS = GameBoard.ROWS * GameBoard.COLS / 2;
+    private static final int AUTO_HINT_DELAY_MS = 5000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
@@ -53,6 +55,11 @@ public class GameFragment extends Fragment {
                 timeNotificationSent = true;
                 ((MainActivity) getActivity()).showPlayTimeNotification(elapsedSeconds);
             }
+            if (remainingSeconds == 30 && !timeRunningOutNotificationSent
+                    && getActivity() instanceof MainActivity) {
+                timeRunningOutNotificationSent = true;
+                ((MainActivity) getActivity()).showTimeRunningOutNotification(remainingSeconds);
+            }
             handler.postDelayed(this, 250);
         }
     };
@@ -69,6 +76,7 @@ public class GameFragment extends Fragment {
     private boolean running;
     private boolean gameEnded;
     private boolean timeNotificationSent;
+    private boolean timeRunningOutNotificationSent;
     private int elapsedSeconds;
     private int remainingSeconds;
     private int timeLimitSeconds;
@@ -77,6 +85,14 @@ public class GameFragment extends Fragment {
     private int selectedRow = -1;
     private int selectedCol = -1;
     private long deadlineRealtimeMs;
+
+    private final Runnable autoHintRunnable = () -> {
+        if (!running || gameEnded || board == null || selectedRow >= 0) {
+            return;
+        }
+        showHint(true);
+        scheduleAutoHint();
+    };
 
     public static GameFragment newInstance(String difficultyName) {
         GameFragment fragment = new GameFragment();
@@ -162,6 +178,7 @@ public class GameFragment extends Fragment {
         saveProgress();
         running = false;
         handler.removeCallbacks(ticker);
+        cancelAutoHint();
         super.onPause();
     }
 
@@ -211,6 +228,7 @@ public class GameFragment extends Fragment {
         selectedRow = -1;
         selectedCol = -1;
         timeNotificationSent = false;
+        timeRunningOutNotificationSent = false;
         gameEnded = false;
         running = true;
         if (stateStore != null) {
@@ -235,6 +253,7 @@ public class GameFragment extends Fragment {
             moves = saved.moves;
             matches = saved.matches;
             timeNotificationSent = elapsedSeconds >= 120;
+            timeRunningOutNotificationSent = remainingSeconds <= 30;
             gameEnded = false;
             running = true;
             boardView.setBoard(board);
@@ -254,6 +273,7 @@ public class GameFragment extends Fragment {
         if (!running || gameEnded || board == null) {
             return;
         }
+        scheduleAutoHint();
         playTone(ToneGenerator.TONE_PROP_BEEP);
         if (selectedRow < 0) {
             select(row, col);
@@ -278,8 +298,8 @@ public class GameFragment extends Fragment {
                 return;
             }
             if (!board.hasAvailableMove()) {
-                board.shuffleRemaining();
-                Toast.makeText(getActivity(), "无可连接对子，已自动打乱", Toast.LENGTH_SHORT).show();
+                failGame("deadlock");
+                return;
             }
             boardView.invalidate();
         } else {
@@ -295,6 +315,7 @@ public class GameFragment extends Fragment {
         running = false;
         gameEnded = true;
         handler.removeCallbacks(ticker);
+        cancelAutoHint();
         stateStore.clear();
         RankingRepository repository = new RankingRepository(getActivity());
         int rank = repository.saveResult(settings.getUserName(), difficulty, elapsedSeconds, moves);
@@ -307,30 +328,42 @@ public class GameFragment extends Fragment {
         broadcast.putExtra(MainActivity.EXTRA_RANK, rank);
         broadcast.putExtra(MainActivity.EXTRA_SCORE, score);
         broadcast.putExtra(MainActivity.EXTRA_DIFFICULTY, difficulty.getLabel());
+        broadcast.putExtra(MainActivity.EXTRA_CLEARED_PAIRS, matches);
         getActivity().sendBroadcast(broadcast);
     }
 
     private void failGame() {
+        failGame("time_up");
+    }
+
+    private void failGame(String reason) {
         if (gameEnded) {
             return;
         }
         updateRemainingFromClock();
-        remainingSeconds = 0;
-        elapsedSeconds = timeLimitSeconds;
+        if ("time_up".equals(reason)) {
+            remainingSeconds = 0;
+            elapsedSeconds = timeLimitSeconds;
+        }
         running = false;
         gameEnded = true;
         handler.removeCallbacks(ticker);
+        cancelAutoHint();
         clearSelection();
         if (stateStore != null) {
             stateStore.clear();
         }
         updateHeader();
-        Intent intent = new Intent(getActivity(), FailureActivity.class);
-        intent.putExtra(MainActivity.EXTRA_SECONDS, elapsedSeconds);
-        intent.putExtra(MainActivity.EXTRA_MOVES, moves);
-        intent.putExtra(MainActivity.EXTRA_DIFFICULTY, difficulty.getLabel());
-        intent.putExtra(MainActivity.EXTRA_REMAINING_PAIRS, board == null ? 0 : board.remainingTiles() / 2);
-        startActivity(intent);
+        Intent broadcast = new Intent(MainActivity.ACTION_GAME_FAILED);
+        broadcast.setClass(getActivity(), GameResultReceiver.class);
+        broadcast.putExtra(MainActivity.EXTRA_SECONDS, elapsedSeconds);
+        broadcast.putExtra(MainActivity.EXTRA_MOVES, moves);
+        broadcast.putExtra(MainActivity.EXTRA_SCORE, calculateScore());
+        broadcast.putExtra(MainActivity.EXTRA_DIFFICULTY, difficulty.getLabel());
+        broadcast.putExtra(MainActivity.EXTRA_REMAINING_PAIRS, board == null ? 0 : board.remainingTiles() / 2);
+        broadcast.putExtra(MainActivity.EXTRA_CLEARED_PAIRS, matches);
+        broadcast.putExtra(MainActivity.EXTRA_RESULT_REASON, reason);
+        getActivity().sendBroadcast(broadcast);
     }
 
     private void shuffleBoard() {
@@ -342,20 +375,31 @@ public class GameFragment extends Fragment {
         moves++;
         updateHeader();
         saveProgress();
+        scheduleAutoHint();
         Toast.makeText(getActivity(), "已打乱重排", Toast.LENGTH_SHORT).show();
     }
 
     private void showHint() {
+        showHint(false);
+    }
+
+    private void showHint(boolean automatic) {
         if (board == null || gameEnded) {
             return;
         }
         LinkPath path = board.findAvailablePath();
         if (path == null) {
-            Toast.makeText(getActivity(), "当前没有可连接对子，请打乱", Toast.LENGTH_SHORT).show();
+            if (automatic) {
+                failGame("deadlock");
+            } else {
+                Toast.makeText(getActivity(), "当前没有可连接对子，请打乱", Toast.LENGTH_SHORT).show();
+            }
             return;
         }
         boardView.showLink(path);
-        Toast.makeText(getActivity(), "粉色连线处有可消除对子", Toast.LENGTH_SHORT).show();
+        if (!automatic) {
+            Toast.makeText(getActivity(), "粉色连线处有可消除对子", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void togglePause() {
@@ -366,11 +410,13 @@ public class GameFragment extends Fragment {
         if (running) {
             pauseButton.setText("暂停");
             startTimer();
+            scheduleAutoHint();
         } else {
             updateRemainingFromClock();
             pauseButton.setText("继续");
             saveProgress();
             handler.removeCallbacks(ticker);
+            cancelAutoHint();
         }
     }
 
@@ -406,17 +452,22 @@ public class GameFragment extends Fragment {
         handler.removeCallbacks(ticker);
         deadlineRealtimeMs = SystemClock.elapsedRealtime() + remainingSeconds * 1000L;
         handler.post(ticker);
+        scheduleAutoHint();
     }
 
     private void updateHeader() {
         if (timerView == null || statusView == null) {
             return;
         }
+        int score = calculateScore();
         timerView.setText("倒计时 " + formatTime(remainingSeconds)
                 + "\n用时 " + formatTime(elapsedSeconds));
+        timerView.setTextColor(remainingSeconds <= 30 && !gameEnded
+                ? Color.rgb(185, 28, 28)
+                : Color.rgb(15, 23, 42));
         int remainingPairs = board == null ? 0 : board.remainingTiles() / 2;
-        statusView.setText("步数 " + moves
-                + "\n" + difficulty.getLabel() + " | 剩余 " + remainingPairs + " 对");
+        statusView.setText("分数 " + score + " | 步数 " + moves
+                + "\n" + difficulty.getLabel() + " | " + matches + "/" + TOTAL_PAIRS + " 对");
     }
 
     private void updateRemainingFromClock() {
@@ -433,6 +484,17 @@ public class GameFragment extends Fragment {
         int matchBonus = matches * difficulty.getSpeciesCount();
         int movePenalty = moves * 2;
         return Math.max(0, 1000 + timeBonus + matchBonus - movePenalty);
+    }
+
+    private void scheduleAutoHint() {
+        cancelAutoHint();
+        if (running && !gameEnded) {
+            handler.postDelayed(autoHintRunnable, AUTO_HINT_DELAY_MS);
+        }
+    }
+
+    private void cancelAutoHint() {
+        handler.removeCallbacks(autoHintRunnable);
     }
 
     private String formatTime(int seconds) {

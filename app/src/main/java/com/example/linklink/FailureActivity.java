@@ -16,8 +16,11 @@ public class FailureActivity extends Activity {
         Intent intent = getIntent();
         int seconds = intent.getIntExtra(MainActivity.EXTRA_SECONDS, 0);
         int moves = intent.getIntExtra(MainActivity.EXTRA_MOVES, 0);
+        int score = intent.getIntExtra(MainActivity.EXTRA_SCORE, 0);
         int remainingPairs = intent.getIntExtra(MainActivity.EXTRA_REMAINING_PAIRS, 0);
+        int clearedPairs = intent.getIntExtra(MainActivity.EXTRA_CLEARED_PAIRS, 0);
         String difficulty = intent.getStringExtra(MainActivity.EXTRA_DIFFICULTY);
+        String reason = intent.getStringExtra(MainActivity.EXTRA_RESULT_REASON);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -25,7 +28,7 @@ public class FailureActivity extends Activity {
         root.setPadding(dp(24), dp(36), dp(24), dp(24));
 
         TextView title = new TextView(this);
-        title.setText("时间到，挑战失败");
+        title.setText("deadlock".equals(reason) ? "无可消除配对" : "时间到，挑战失败");
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
         root.addView(title, matchWrap());
@@ -38,6 +41,8 @@ public class FailureActivity extends Activity {
         detail.setText("难度：" + (difficulty == null ? "-" : difficulty)
                 + "\n已用时：" + seconds + " 秒"
                 + "\n步数：" + moves
+                + "\n分数：" + score
+                + "\n已消除：" + clearedPairs + " 对"
                 + "\n剩余：" + remainingPairs + " 对");
         root.addView(detail, matchWrap());
 

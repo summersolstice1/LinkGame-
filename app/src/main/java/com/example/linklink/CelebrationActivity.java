@@ -18,6 +18,7 @@ public class CelebrationActivity extends Activity {
         int moves = intent.getIntExtra(MainActivity.EXTRA_MOVES, 0);
         int rank = intent.getIntExtra(MainActivity.EXTRA_RANK, 1);
         int score = intent.getIntExtra(MainActivity.EXTRA_SCORE, 0);
+        int clearedPairs = intent.getIntExtra(MainActivity.EXTRA_CLEARED_PAIRS, 0);
         String difficulty = intent.getStringExtra(MainActivity.EXTRA_DIFFICULTY);
 
         LinearLayout root = new LinearLayout(this);
@@ -40,6 +41,7 @@ public class CelebrationActivity extends Activity {
                 + "\n耗时：" + seconds + " 秒"
                 + "\n步数：" + moves
                 + "\n分数：" + score
+                + "\n消除：" + clearedPairs + " 对"
                 + "\n当前排名：第 " + rank + " 名");
         root.addView(detail, matchWrap());
 
