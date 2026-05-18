@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 public class RankingDbHelper extends SQLiteOpenHelper {
     private static final String DB_NAME = "link_rankings.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
 
     public RankingDbHelper(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
@@ -18,6 +18,7 @@ public class RankingDbHelper extends SQLiteOpenHelper {
                 + RankingContract.Columns._ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
                 + RankingContract.Columns.USER_NAME + " TEXT NOT NULL, "
                 + RankingContract.Columns.DIFFICULTY + " TEXT NOT NULL, "
+                + RankingContract.Columns.SCORE + " INTEGER NOT NULL DEFAULT 0, "
                 + RankingContract.Columns.SECONDS + " INTEGER NOT NULL, "
                 + RankingContract.Columns.MOVES + " INTEGER NOT NULL, "
                 + RankingContract.Columns.SPECIES_COUNT + " INTEGER NOT NULL, "
@@ -27,7 +28,10 @@ public class RankingDbHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + RankingContract.Columns.TABLE);
-        onCreate(db);
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE " + RankingContract.Columns.TABLE
+                    + " ADD COLUMN " + RankingContract.Columns.SCORE
+                    + " INTEGER NOT NULL DEFAULT 0");
+        }
     }
 }

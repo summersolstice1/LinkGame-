@@ -14,11 +14,12 @@ public class RankingRepository {
         helper = new RankingDbHelper(context.getApplicationContext());
     }
 
-    public int saveResult(String userName, Difficulty difficulty, int seconds, int moves) {
+    public int saveResult(String userName, Difficulty difficulty, int score, int seconds, int moves) {
         SQLiteDatabase db = helper.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(RankingContract.Columns.USER_NAME, sanitizeName(userName));
         values.put(RankingContract.Columns.DIFFICULTY, difficulty.name());
+        values.put(RankingContract.Columns.SCORE, score);
         values.put(RankingContract.Columns.SECONDS, seconds);
         values.put(RankingContract.Columns.MOVES, moves);
         values.put(RankingContract.Columns.SPECIES_COUNT, difficulty.getSpeciesCount());

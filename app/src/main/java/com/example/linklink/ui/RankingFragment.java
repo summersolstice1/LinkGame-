@@ -59,6 +59,7 @@ public class RankingFragment extends Fragment {
         String[] projection = {
                 RankingContract.Columns.USER_NAME,
                 RankingContract.Columns.DIFFICULTY,
+                RankingContract.Columns.SCORE,
                 RankingContract.Columns.SECONDS,
                 RankingContract.Columns.MOVES,
                 RankingContract.Columns.CREATED_AT
@@ -79,12 +80,14 @@ public class RankingFragment extends Fragment {
             while (cursor.moveToNext()) {
                 String user = cursor.getString(0);
                 Difficulty difficulty = Difficulty.fromName(cursor.getString(1));
-                int seconds = cursor.getInt(2);
-                int moves = cursor.getInt(3);
-                long createdAt = cursor.getLong(4);
+                int score = cursor.getInt(2);
+                int seconds = cursor.getInt(3);
+                int moves = cursor.getInt(4);
+                long createdAt = cursor.getLong(5);
                 String date = new SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(new Date(createdAt));
                 list.addView(row(rank + ". " + user
                         + " | " + difficulty.getLabel()
+                        + " | " + score + "分"
                         + " | " + seconds + "秒"
                         + " | " + moves + "步"
                         + " | " + date));

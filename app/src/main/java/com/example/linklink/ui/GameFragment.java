@@ -3,6 +3,7 @@ package com.example.linklink.ui;
 import android.app.Fragment;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Bundle;
@@ -18,6 +19,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -65,6 +67,8 @@ public class GameFragment extends Fragment {
     };
 
     private LinkGameView boardView;
+    private TextView countdownView;
+    private ProgressBar countdownProgress;
     private TextView timerView;
     private TextView statusView;
     private Button pauseButton;
@@ -124,6 +128,29 @@ public class GameFragment extends Fragment {
         LinearLayout root = new LinearLayout(getActivity());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(12), dp(10), dp(12), dp(10));
+
+        LinearLayout countdownPanel = new LinearLayout(getActivity());
+        countdownPanel.setOrientation(LinearLayout.VERTICAL);
+        countdownPanel.setGravity(Gravity.CENTER);
+        countdownPanel.setPadding(dp(10), dp(8), dp(10), dp(8));
+        countdownView = new TextView(getActivity());
+        countdownView.setText("倒计时 --:--");
+        countdownView.setTextSize(28);
+        countdownView.setGravity(Gravity.CENTER);
+        countdownView.setTypeface(Typeface.DEFAULT_BOLD);
+        countdownView.setTextColor(Color.rgb(15, 118, 110));
+        countdownPanel.addView(countdownView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        ));
+        countdownProgress = new ProgressBar(getActivity(), null, android.R.attr.progressBarStyleHorizontal);
+        countdownProgress.setMax(100);
+        countdownProgress.setProgress(100);
+        countdownPanel.addView(countdownProgress, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(12)
+        ));
+        root.addView(countdownPanel);
 
         LinearLayout header = new LinearLayout(getActivity());
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -318,18 +345,10 @@ public class GameFragment extends Fragment {
         cancelAutoHint();
         stateStore.clear();
         RankingRepository repository = new RankingRepository(getActivity());
-        int rank = repository.saveResult(settings.getUserName(), difficulty, elapsedSeconds, moves);
         int score = calculateScore();
+        int rank = repository.saveResult(settings.getUserName(), difficulty, score, elapsedSeconds, moves);
         updateHeader();
-        Intent broadcast = new Intent(MainActivity.ACTION_GAME_FINISHED);
-        broadcast.setClass(getActivity(), GameResultReceiver.class);
-        broadcast.putExtra(MainActivity.EXTRA_SECONDS, elapsedSeconds);
-        broadcast.putExtra(MainActivity.EXTRA_MOVES, moves);
-        broadcast.putExtra(MainActivity.EXTRA_RANK, rank);
-        broadcast.putExtra(MainActivity.EXTRA_SCORE, score);
-        broadcast.putExtra(MainActivity.EXTRA_DIFFICULTY, difficulty.getLabel());
-        broadcast.putExtra(MainActivity.EXTRA_CLEARED_PAIRS, matches);
-        getActivity().sendBroadcast(broadcast);
+        broadcastGameResult(true, score, rank, "win");
     }
 
     private void failGame() {
@@ -354,15 +373,22 @@ public class GameFragment extends Fragment {
             stateStore.clear();
         }
         updateHeader();
-        Intent broadcast = new Intent(MainActivity.ACTION_GAME_FAILED);
+        broadcastGameResult(false, calculateScore(), 0, reason);
+    }
+
+    private void broadcastGameResult(boolean win, int score, int rank, String reason) {
+        Intent broadcast = new Intent(win ? MainActivity.ACTION_GAME_FINISHED : MainActivity.ACTION_GAME_FAILED);
         broadcast.setClass(getActivity(), GameResultReceiver.class);
         broadcast.putExtra(MainActivity.EXTRA_SECONDS, elapsedSeconds);
         broadcast.putExtra(MainActivity.EXTRA_MOVES, moves);
-        broadcast.putExtra(MainActivity.EXTRA_SCORE, calculateScore());
+        broadcast.putExtra(MainActivity.EXTRA_SCORE, score);
         broadcast.putExtra(MainActivity.EXTRA_DIFFICULTY, difficulty.getLabel());
-        broadcast.putExtra(MainActivity.EXTRA_REMAINING_PAIRS, board == null ? 0 : board.remainingTiles() / 2);
         broadcast.putExtra(MainActivity.EXTRA_CLEARED_PAIRS, matches);
+        broadcast.putExtra(MainActivity.EXTRA_REMAINING_PAIRS, board == null ? 0 : board.remainingTiles() / 2);
         broadcast.putExtra(MainActivity.EXTRA_RESULT_REASON, reason);
+        if (win) {
+            broadcast.putExtra(MainActivity.EXTRA_RANK, rank);
+        }
         getActivity().sendBroadcast(broadcast);
     }
 
@@ -460,11 +486,19 @@ public class GameFragment extends Fragment {
             return;
         }
         int score = calculateScore();
-        timerView.setText("倒计时 " + formatTime(remainingSeconds)
-                + "\n用时 " + formatTime(elapsedSeconds));
-        timerView.setTextColor(remainingSeconds <= 30 && !gameEnded
+        int timerColor = remainingSeconds <= 30 && !gameEnded
                 ? Color.rgb(185, 28, 28)
-                : Color.rgb(15, 23, 42));
+                : Color.rgb(15, 118, 110);
+        if (countdownView != null) {
+            countdownView.setText("倒计时 " + formatTime(remainingSeconds));
+            countdownView.setTextColor(timerColor);
+        }
+        if (countdownProgress != null) {
+            countdownProgress.setMax(Math.max(1, timeLimitSeconds));
+            countdownProgress.setProgress(Math.max(0, remainingSeconds));
+        }
+        timerView.setText("用时 " + formatTime(elapsedSeconds));
+        timerView.setTextColor(timerColor);
         int remainingPairs = board == null ? 0 : board.remainingTiles() / 2;
         statusView.setText("分数 " + score + " | 步数 " + moves
                 + "\n" + difficulty.getLabel() + " | " + matches + "/" + TOTAL_PAIRS + " 对");

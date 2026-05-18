@@ -16,16 +16,19 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.example.linklink.MainActivity;
+import com.example.linklink.data.GameStateStore;
 import com.example.linklink.data.SettingsStore;
 import com.example.linklink.game.Difficulty;
 
 public class SettingsFragment extends Fragment {
     private SettingsStore settings;
+    private GameStateStore gameStateStore;
     private EditText userName;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         settings = new SettingsStore(getActivity());
+        gameStateStore = new GameStateStore(getActivity());
         LinearLayout root = new LinearLayout(getActivity());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(18), dp(20), dp(18));
@@ -73,6 +76,15 @@ public class SettingsFragment extends Fragment {
         sound.setPadding(0, dp(10), 0, dp(10));
         sound.setOnCheckedChangeListener((buttonView, isChecked) -> settings.setSoundEffectsEnabled(isChecked));
         root.addView(sound, matchWrap());
+
+        Button clearSavedGame = new Button(getActivity());
+        clearSavedGame.setText("清除暂停棋局");
+        clearSavedGame.setAllCaps(false);
+        clearSavedGame.setOnClickListener(v -> {
+            gameStateStore.clear();
+            Toast.makeText(getActivity(), "暂停棋局已清除", Toast.LENGTH_SHORT).show();
+        });
+        root.addView(clearSavedGame, matchWrap());
 
         Button save = new Button(getActivity());
         save.setText("保存玩家信息");

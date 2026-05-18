@@ -14,6 +14,7 @@ public final class RankingContract {
         public static final String TABLE = "rankings";
         public static final String USER_NAME = "user_name";
         public static final String DIFFICULTY = "difficulty";
+        public static final String SCORE = "score";
         public static final String SECONDS = "seconds";
         public static final String MOVES = "moves";
         public static final String SPECIES_COUNT = "species_count";

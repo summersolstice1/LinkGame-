@@ -1,6 +1,8 @@
 .gradle/
 .idea/
 .reference/
+docs/
+tools/
 build/
 app/build/
 local.properties

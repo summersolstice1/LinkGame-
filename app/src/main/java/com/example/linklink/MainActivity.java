@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
     private static final int MENU_NEW_GAME = 1;
     private static final int MENU_SETTINGS = 2;
     private static final int MENU_MUSIC = 3;
+    private static final int MENU_VERSION_CHECK = 4;
     private static final int MENU_EASY = 11;
     private static final int MENU_MEDIUM = 12;
     private static final int MENU_HARD = 13;
@@ -95,6 +96,7 @@ public class MainActivity extends Activity {
         difficulty.setGroupCheckable(100, true, true);
         menu.add(0, MENU_MUSIC, 2, "背景音乐开关");
         menu.add(0, MENU_SETTINGS, 3, "参数设置");
+        menu.add(0, MENU_VERSION_CHECK, 4, "版本检查");
         return true;
     }
 
@@ -121,6 +123,10 @@ public class MainActivity extends Activity {
             settings.setBackgroundMusicEnabled(!settings.isBackgroundMusicEnabled());
             applyMusicPreference();
             invalidateOptionsMenu();
+            return true;
+        }
+        if (item.getItemId() == MENU_VERSION_CHECK) {
+            openVersionCheckPage();
             return true;
         }
         Difficulty difficulty = null;
@@ -276,6 +282,13 @@ public class MainActivity extends Activity {
             intent.putExtra("required", REQUIRED_DATA_VERSION);
             startActivity(intent);
         }
+    }
+
+    private void openVersionCheckPage() {
+        Intent intent = new Intent(this, UpgradeActivity.class);
+        intent.putExtra("current", CURRENT_DATA_VERSION);
+        intent.putExtra("required", REQUIRED_DATA_VERSION);
+        startActivity(intent);
     }
 
     private void createNotificationChannel() {
