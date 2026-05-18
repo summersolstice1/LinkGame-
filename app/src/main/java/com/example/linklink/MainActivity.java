@@ -26,6 +26,7 @@ import android.widget.Toast;
 import com.example.linklink.data.SettingsStore;
 import com.example.linklink.game.Difficulty;
 import com.example.linklink.media.MusicService;
+import com.example.linklink.ui.FooterView;
 import com.example.linklink.ui.GameFragment;
 import com.example.linklink.ui.HelpFragment;
 import com.example.linklink.ui.RankingFragment;
@@ -229,6 +230,10 @@ public class MainActivity extends Activity {
         nav.addView(navButton("设置", "settings"), navParams());
         nav.addView(navButton("排行", "ranking"), navParams());
         root.addView(nav, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        ));
+        root.addView(FooterView.create(this), new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
         ));

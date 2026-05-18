@@ -8,6 +8,8 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.example.linklink.ui.FooterView;
+
 public class CelebrationActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -23,14 +25,17 @@ public class CelebrationActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(24), dp(36), dp(24), dp(24));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER_HORIZONTAL);
+        content.setPadding(dp(24), dp(36), dp(24), dp(24));
 
         TextView title = new TextView(this);
         title.setText("恭喜通关！");
         title.setTextSize(28);
         title.setGravity(Gravity.CENTER);
-        root.addView(title, matchWrap());
+        content.addView(title, matchWrap());
 
         TextView detail = new TextView(this);
         detail.setTextSize(18);
@@ -43,7 +48,7 @@ public class CelebrationActivity extends Activity {
                 + "\n分数：" + score
                 + "\n消除：" + clearedPairs + " 对"
                 + "\n当前排名：第 " + rank + " 名");
-        root.addView(detail, matchWrap());
+        content.addView(detail, matchWrap());
 
         Button back = new Button(this);
         back.setText("返回游戏");
@@ -52,7 +57,14 @@ public class CelebrationActivity extends Activity {
             startActivity(new Intent(this, MainActivity.class));
             finish();
         });
-        root.addView(back, matchWrap());
+        content.addView(back, matchWrap());
+
+        root.addView(content, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+        ));
+        root.addView(FooterView.create(this), matchWrap());
         setContentView(root);
     }
 

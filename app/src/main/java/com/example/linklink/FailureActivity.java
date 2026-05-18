@@ -8,6 +8,8 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.example.linklink.ui.FooterView;
+
 public class FailureActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,14 +26,17 @@ public class FailureActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(24), dp(36), dp(24), dp(24));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER_HORIZONTAL);
+        content.setPadding(dp(24), dp(36), dp(24), dp(24));
 
         TextView title = new TextView(this);
         title.setText("deadlock".equals(reason) ? "无可消除配对" : "时间到，挑战失败");
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
-        root.addView(title, matchWrap());
+        content.addView(title, matchWrap());
 
         TextView detail = new TextView(this);
         detail.setTextSize(18);
@@ -44,7 +49,7 @@ public class FailureActivity extends Activity {
                 + "\n分数：" + score
                 + "\n已消除：" + clearedPairs + " 对"
                 + "\n剩余：" + remainingPairs + " 对");
-        root.addView(detail, matchWrap());
+        content.addView(detail, matchWrap());
 
         Button retry = new Button(this);
         retry.setText("重新挑战");
@@ -53,7 +58,14 @@ public class FailureActivity extends Activity {
             startActivity(new Intent(this, MainActivity.class));
             finish();
         });
-        root.addView(retry, matchWrap());
+        content.addView(retry, matchWrap());
+
+        root.addView(content, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+        ));
+        root.addView(FooterView.create(this), matchWrap());
         setContentView(root);
     }
 
